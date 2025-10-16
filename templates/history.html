@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Lịch sử điều khiển đèn{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/history.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="history bg-white rounded-2xl shadow-lg p-6 mb-8">
+    <h2 class="text-2xl font-semibold text-gray-800 mb-4 text-center">Lịch sử điều khiển đèn</h2>
+
+    <form id="search-form" class="filter-bar flex flex-col sm:flex-row justify-center items-center gap-4">
+        <div class="relative w-full sm:w-auto">
+            <i class="fas fa-lightbulb absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <select name="light" id="filter-light" class="w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+                <option value="" {% if not light_filter %}selected{% endif %}>Tất cả đèn</option>
+                <option value="LED1" {% if light_filter == 'LED1' %}selected{% endif %}>Đèn 1</option>
+                <option value="LED2" {% if light_filter == 'LED2' %}selected{% endif %}>Đèn 2</option>
+                <option value="LED3" {% if light_filter == 'LED3' %}selected{% endif %}>Đèn 3</option>
+            </select>
+        </div>
+        <div class="relative w-full sm:w-auto">
+            <i class="fas fa-power-off absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <select name="status" id="filter-status" class="w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+                <option value="" {% if not status_filter %}selected{% endif %}>Tất cả trạng thái</option>
+                <option value="ON" {% if status_filter == 'ON' %}selected{% endif %}>Bật</option>
+                <option value="OFF" {% if status_filter == 'OFF' %}selected{% endif %}>Tắt</option>
+            </select>
+        </div>
+        <div class="relative w-full sm:w-auto">
+            <i class="fas fa-calendar-alt absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <input type="text" name="time" id="filter-time" value="{{ time_filter if time_filter else '' }}" placeholder="dd/mm/yyyy HH:MM:SS" class="w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+        </div>
+        <button type="submit" id="filter-btn" class="btn bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors duration-200">
+            <i class="fas fa-search mr-2"></i>Tìm kiếm
+        </button>
+    </form>
+
+    <div class="history-table overflow-x-auto">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="bg-gray-50">
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Đèn</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Trạng thái</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Thời gian</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="history-body">
+                {% for row in history_data %}
+                <tr class="{% if loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-gray-100 transition-colors duration-150" title="Đèn {{ row.led[-1] }} - {{ 'Bật' if row.status == 'ON' else 'Tắt' }} - {{ row.timestamp }}">
+                    <td class="px-6 py-4 text-sm text-gray-600">Đèn {{ row.led[-1] }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {% if row.status == 'ON' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                            {{ 'Bật' if row.status == 'ON' else 'Tắt' }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-600 time-col">{{ row.timestamp }}</td>
+                    <td class="px-6 py-4 text-sm">
+                        <button class="copy-btn bg-orange-500 text-white px-3 py-1 rounded-lg hover:bg-orange-600 transition-colors duration-200" data-text="{{ row.timestamp }}">
+                            <i class="fas fa-copy mr-1"></i>Sao chép
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
+        <div class="flex items-center gap-2">
+            <label for="page-limit" class="text-sm font-semibold text-gray-700">Số bản ghi mỗi trang:</label>
+            <select name="limit" id="page-limit" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+                <option value="10" {% if page_limit == 10 %}selected{% endif %}>10</option>
+                <option value="20" {% if page_limit == 20 %}selected{% endif %}>20</option>
+                <option value="50" {% if page_limit == 50 %}selected{% endif %}>50</option>
+                <option value="100" {% if page_limit == 100 %}selected{% endif %}>100</option>
+            </select>
+        </div>
+        <div class="page-controls flex gap-2" id="pagination-controls">
+            <a href="{{ url_for('history', page=current_page - 1, limit=page_limit, light=light_filter, status=status_filter, time=time_filter) }}" data-page="{{ current_page - 1 }}" class="page-link px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 {% if current_page == 1 %}opacity-50 cursor-not-allowed{% endif %} transition-colors duration-200">« Trước</a>
+            {% for i in range([current_page - 2, 1]|max, [current_page + 3, total_pages + 1]|min) %}
+            <a href="{{ url_for('history', page=i, limit=page_limit, light=light_filter, status=status_filter, time=time_filter) }}" data-page="{{ i }}" class="page-link page-btn px-4 py-2 border border-gray-300 rounded-lg {% if i == current_page %}bg-blue-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition-colors duration-200">{{ i }}</a>
+            {% endfor %}
+            <a href="{{ url_for('history', page=current_page + 1, limit=page_limit, light=light_filter, status=status_filter, time=time_filter) }}" data-page="{{ current_page + 1 }}" class="page-link px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 {% if current_page == total_pages or total_pages == 0 %}opacity-50 cursor-not-allowed{% endif %} transition-colors duration-200">Sau »</a>
+        </div>
+    </div>
+</section>
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/history.js') }}"></script>
+{% endblock %}
+{% endblock %}

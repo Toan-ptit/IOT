@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Trang chủ{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<section class="home py-8 relative">
+    <div id="loading" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="w-10 h-10 border-4 border-t-orange-500 border-gray-300 rounded-full animate-spin"></div>
+    </div>
+    <h2 class="text-2xl font-semibold text-gray-800 mb-6 text-center md:text-left">Trạng thái cảm biến hiện tại</h2>
+    <div class="sensor-cards flex flex-col md:flex-row md:justify-between gap-6">
+        <div class="sensor-card temp bg-gradient-to-br from-orange-100 to-orange-200 rounded-2xl shadow-lg p-6 hover:scale-105 transition-transform duration-200 relative">
+            <i class="fas fa-thermometer-half text-orange-500 text-2xl absolute left-6"></i>
+            <p class="text-lg font-semibold text-gray-700 mt-8">Nhiệt độ</p>
+            <p class="value text-3xl font-bold text-orange-600" id="temperature">{{ latest_sensor.temperature|round(1) if latest_sensor else '0' }} °C</p>
+        </div>
+        <div class="sensor-card humidity bg-gradient-to-br from-blue-100 to-blue-200 rounded-2xl shadow-lg p-6 hover:scale-105 transition-transform duration-200 relative">
+            <i class="fas fa-tint text-blue-500 text-2xl absolute left-6"></i>
+            <p class="text-lg font-semibold text-gray-700 mt-8">Độ ẩm</p>
+            <p class="value text-3xl font-bold text-blue-600" id="humidity">{{ latest_sensor.humidity|round(1) if latest_sensor else '0' }} %</p>
+        </div>
+        <div class="sensor-card light bg-gradient-to-br from-green-100 to-green-200 rounded-2xl shadow-lg p-6 hover:scale-105 transition-transform duration-200 relative">
+            <i class="fas fa-sun text-green-500 text-2xl absolute left-6"></i>
+            <p class="text-lg font-semibold text-gray-700 mt-8">Ánh sáng</p>
+            <p class="value text-3xl font-bold text-green-600" id="light">{{ latest_sensor.light|round(0) if latest_sensor else '0' }} lux</p>
+        </div>
+    </div>
+
+    <h2 class="text-2xl font-semibold text-gray-800 mb-6 mt-8 text-center md:text-left">Điều khiển đèn</h2>
+    <div class="light-controls flex flex-col md:flex-row md:justify-between gap-6 relative">
+        <div id="esp-status" class="hidden absolute -top-6 left-0 text-sm text-red-600 font-medium">ESP8266 không kết nối</div>
+        <div class="light-card led-1 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow duration-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-lightbulb text-yellow-500 text-xl absolute"></i>
+                <span class="text-base font-medium text-gray-700">Đèn 1</span>
+            </div>
+            <label class="switch relative">
+                <input type="checkbox" id="led1" aria-label="Điều khiển Đèn 1" {% if not esp_connected %}disabled{% endif %}>
+                <span class="slider round"></span>
+            </label>
+        </div>
+        <div class="light-card led-2 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow duration-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-lightbulb text-yellow-500 text-xl absolute"></i>
+                <span class="text-base font-medium text-gray-700">Đèn 2</span>
+            </div>
+            <label class="switch relative">
+                <input type="checkbox" id="led2" aria-label="Điều khiển Đèn 2" {% if not esp_connected %}disabled{% endif %}>
+                <span class="slider round"></span>
+            </label>
+        </div>
+        <div class="light-card led-3 bg-gradient-to-br from-yellow-100 to-yellow-200 rounded-2xl shadow-lg p-6 hover:shadow-xl transition-shadow duration-200 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-lightbulb text-yellow-500 text-xl absolute"></i>
+                <span class="text-base font-medium text-gray-700">Đèn 3</span>
+            </div>
+            <label class="switch relative">
+                <input type="checkbox" id="led3" aria-label="Điều khiển Đèn 3" {% if not esp_connected %}disabled{% endif %}>
+                <span class="slider round"></span>
+            </label>
+        </div>
+    </div>
+
+    <h2 class="text-2xl font-semibold text-gray-800 mb-6 mt-8 text-center md:text-left">Dữ liệu trong 1h qua</h2>
+    <div class="chart-container bg-white rounded-2xl shadow-lg p-6 border-t-4 border-orange-500">
+        <canvas id="sensorChart" class="h-96"></canvas>
+    </div>
+</section>
+
+<script>
+    const labels = {{ labels | tojson | safe }};
+    const temps = {{ temps | tojson | safe }};
+    const hums = {{ hums | tojson | safe }};
+    const lights = {{ lights | tojson | safe }};
+    const led_states = {{ led_states | tojson | safe }};
+    const esp_connected = {{ 'true' if esp_connected else 'false' }};
+</script>
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}
+{% endblock %}

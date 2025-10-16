@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Dữ liệu cảm biến{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/data-sensor.css') }}">
+{% endblock %}
+
+{% block content %}
+<section class="search-section bg-white rounded-2xl shadow-lg p-6 mb-8">
+    <h2 class="text-2xl font-semibold text-gray-800 mb-4 text-center">Tìm kiếm dữ liệu cảm biến</h2>
+    <form method="GET" action="{{ url_for('data_sensor') }}" class="search-bar flex flex-col sm:flex-row justify-center items-center gap-4">
+        <div class="relative w-full sm:w-auto">
+            <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <select name="sensor" id="sensor-type" class="w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+                <option value="" {% if not sensor_type %}selected{% endif %}>-- Chọn cảm biến --</option>
+                <option value="temperature" {% if sensor_type == 'temperature' %}selected{% endif %}>Nhiệt độ</option>
+                <option value="humidity" {% if sensor_type == 'humidity' %}selected{% endif %}>Độ ẩm</option>
+                <option value="light" {% if sensor_type == 'light' %}selected{% endif %}>Ánh sáng</option>
+            </select>
+        </div>
+        <div class="relative w-full sm:w-auto">
+            <i class="fas fa-thermometer-half absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <input type="number" step="0.1" name="value" id="sensor-value" placeholder="Giá trị (VD: 25)" value="{{ value if value else '' }}" class="w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+        </div>
+        <div class="relative w-full sm:w-auto">
+            <i class="fas fa-calendar-alt absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+            <input type="text" name="date" id="sensor-date" placeholder="dd/mm/yyyy HH:MM:SS" value="{{ date if date else '' }}" class="w-full sm:w-48 pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+        </div>
+        <button type="submit" class="btn bg-orange-500 text-white px-6 py-2 rounded-lg hover:bg-orange-600 transition-colors duration-200" id="search-btn">
+            <i class="fas fa-search mr-2"></i>Tìm kiếm
+        </button>
+    </form>
+</section>
+
+<section class="data-table bg-white rounded-2xl shadow-lg p-6">
+    <h2 class="text-2xl font-semibold text-gray-800 mb-4 text-center">Dữ liệu cảm biến chi tiết</h2>
+    <div class="overflow-x-auto">
+        <table class="w-full border-collapse">
+            <thead>
+                <tr class="bg-gray-50">
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Loại cảm biến</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Giá trị</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Thời gian</th>
+                    <th class="px-6 py-3 text-left text-sm font-semibold text-gray-700">Hành động</th>
+                </tr>
+            </thead>
+            <tbody id="sensor-table-body">
+                {% for row in sensor_data %}
+                <tr class="{% if loop.index % 2 == 0 %}bg-gray-50{% else %}bg-white{% endif %} hover:bg-gray-100 transition-colors duration-150" title="{{ {'temperature': 'Nhiệt độ', 'humidity': 'Độ ẩm', 'light': 'Ánh sáng'}[row.sensor_type] }} - {{ row.value|round(1) if row.sensor_type in ['temperature', 'humidity'] else row.value|round(0) }} {{ '°C' if row.sensor_type == 'temperature' else '%' if row.sensor_type == 'humidity' else 'lux' }} - {{ row.timestamp }}">
+                    <td class="px-6 py-4 text-sm text-gray-600">{{ {'temperature': 'Nhiệt độ', 'humidity': 'Độ ẩm', 'light': 'Ánh sáng'}[row.sensor_type] }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">{{ row.value|round(1) if row.sensor_type in ['temperature', 'humidity'] else row.value|round(0) }} {{ '°C' if row.sensor_type == 'temperature' else '%' if row.sensor_type == 'humidity' else 'lux' }}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600 time-col">{{ row.timestamp }}</td>
+                    <td class="px-6 py-4 text-sm">
+                        <button class="copy-btn bg-orange-500 text-white px-3 py-1 rounded-lg hover:bg-orange-600 transition-colors duration-200" data-text="{{ row.timestamp }}">
+                            <i class="fas fa-copy mr-1"></i>Sao chép
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination flex flex-col sm:flex-row justify-between items-center gap-4 mt-6">
+        <div class="flex items-center gap-2">
+            <label for="page-limit" class="text-sm font-semibold text-gray-700">Số bản ghi mỗi trang:</label>
+            <select name="limit" id="page-limit" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700">
+                <option value="10" {% if page_limit == 10 %}selected{% endif %}>10</option>
+                <option value="20" {% if page_limit == 20 %}selected{% endif %}>20</option>
+                <option value="50" {% if page_limit == 50 %}selected{% endif %}>50</option>
+                <option value="100" {% if page_limit == 100 %}selected{% endif %}>100</option>
+            </select>
+        </div>
+        <div class="page-controls flex gap-2">
+            <a href="{{ url_for('data_sensor', page=current_page - 1, limit=page_limit, sensor=sensor_type, value=value, date=date) }}" class="px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 {% if current_page == 1 %}opacity-50 cursor-not-allowed{% endif %} transition-colors duration-200">« Trước</a>
+            {% for i in range([current_page - 2, 1]|max, [current_page + 3, total_pages + 1]|min) %}
+            <a href="{{ url_for('data_sensor', page=i, limit=page_limit, sensor=sensor_type, value=value, date=date) }}" class="page-btn px-4 py-2 border border-gray-300 rounded-lg {% if i == current_page %}bg-blue-500 text-white{% else %}bg-gray-100 text-gray-700 hover:bg-gray-200{% endif %} transition-colors duration-200">{{ i }}</a>
+            {% endfor %}
+            <a href="{{ url_for('data_sensor', page=current_page + 1, limit=page_limit, sensor=sensor_type, value=value, date=date) }}" class="px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 {% if current_page == total_pages or total_pages == 0 %}opacity-50 cursor-not-allowed{% endif %} transition-colors duration-200">Sau »</a>
+        </div>
+    </div>
+</section>
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/data_sensor.js') }}"></script>
+{% endblock %}
+{% endblock %}
